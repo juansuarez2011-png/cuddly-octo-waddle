@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventario Ganadero · Módulo Avanzado</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            background: #f0f4f9;
+            padding: 1.5rem;
+            color: #1e293b;
+        }
+        .app {
+            max-width: 1440px;
+            margin: 0 auto;
+        }
+        .header {
+            background: white;
+            border-radius: 1.5rem;
+            padding: 1.5rem 2rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .header h1 {
+            font-size: 1.6rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+        .header h1 small {
+            font-size: 0.9rem;
+            font-weight: 400;
+            color: #64748b;
+            background: #f1f5f9;
+            padding: 0.2rem 1rem;
+            border-radius: 30px;
+        }
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        .tab-btn {
+            padding: 0.6rem 1.5rem;
+            border: none;
+            border-radius: 40px;
+            background: #e9edf2;
+            color: #475569;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 0.9rem;
+        }
+        .tab-btn.active {
+            background: #2563eb;
+            color: white;
+        }
+        .tab-btn:hover:not(.active) {
+            background: #d1d9e6;
+        }
+        .panel {
+            display: none;
+            background: white;
+            border-radius: 1.5rem;
+            padding: 2rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+        .panel.active {
+            display: block;
+        }
+
+        /* Formulario */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+        .form-group label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: #475569;
+            letter-spacing: 0.02em;
+        }
+        .form-group label .optional {
+            font-weight: 400;
+            color: #94a3b8;
+            text-transform: none;
+            font-size: 0.7rem;
+        }
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            padding: 0.6rem 0.9rem;
+            border: 1px solid #d1d9e6;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-family: inherit;
+            background: white;
+            transition: 0.15s;
+        }
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+        .form-group .hint {
+            font-size: 0.7rem;
+            color: #94a3b8;
+        }
+        .btn {
+            padding: 0.6rem 1.8rem;
+            border: none;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.95rem;
+            transition: 0.15s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .btn-primary {
+            background: #2563eb;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #1d4ed8;
+        }
+        .btn-success {
+            background: #0b8a4a;
+            color: white;
+        }
+        .btn-success:hover {
+            background: #0a7a40;
+        }
+        .btn-danger {
+            background: #dc2626;
+            color: white;
+        }
+        .btn-danger:hover {
+            background: #b91c1c;
+        }
+        .btn-outline {
+            background: transparent;
+            border: 1px solid #d1d9e6;
+            color: #475569;
+        }
+        .btn-outline:hover {
+            background: #f1f5f9;
+        }
+        .btn-sm {
+            padding: 0.25rem 0.8rem;
+            font-size: 0.8rem;
+        }
+
+        /* Tabla */
+        .table-wrapper {
+            overflow-x: auto;
+            border-radius: 1rem;
+            border: 1px solid #e9edf2;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+            min-width: 750px;
+        }
+        th {
+            background: #f8fafc;
+            padding: 0.8rem;
+            text-align: left;
+            border-bottom: 2px solid #e2e8f0;
+            font-weight: 600;
+        }
+        td {
+            padding: 0.7rem 0.8rem;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .badge {
+            background: #eef2f6;
+            padding: 0.15rem 0.7rem;
+            border-radius: 30px;
+            font-size: 0.75rem;
+        }
+        .empty-row td {
+            text-align: center;
+            padding: 2rem;
+            color: #94a3b8;
+            font-style: italic;
+        }
+
+        /* Gráfico Donut */
+        .chart-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2rem;
+            align-items: center;
+            justify-content: center;
+        }
+        .chart-canvas-wrapper {
+            position: relative;
+            width: 320px;
+            height: 320px;
+        }
+        #donutChart {
+            width: 100%;
+            height: 100%;
+        }
+        .chart-legend {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            min-width: 180px;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            cursor: pointer;
+            padding: 0.3rem 0.6rem;
+            border-radius: 8px;
+            transition: 0.15s;
+        }
+        .legend-item:hover {
+            background: #f1f5f9;
+        }
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .legend-label {
+            flex: 1;
+        }
+        .legend-percent {
+            font-weight: 600;
+            color: #2563eb;
+        }
+        .legend-item.hidden {
+            opacity: 0.3;
+        }
+        .chart-filters {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.5rem;
+        }
+        .chart-filters select,
+        .chart-filters input {
+            padding: 0.4rem 0.8rem;
+            border: 1px solid #d1d9e6;
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+
+        /* Comparación */
+        .compare-grid {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            gap: 1.5rem;
+            align-items: start;
+        }
+        .compare-card {
+            background: #f8fafc;
+            padding: 1.5rem;
+            border-radius: 1rem;
+            border: 1px solid #e9edf2;
+        }
+        .compare-card h3 {
+            margin-bottom: 1rem;
+            font-size: 1rem;
+            color: #475569;
+        }
+        .compare-stat {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.4rem 0;
+            border-bottom: 1px solid #e9edf2;
+            font-size: 0.9rem;
+        }
+        .compare-stat .value {
+            font-weight: 600;
+        }
+        .compare-vs {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #94a3b8;
+            padding: 1rem 0;
+        }
+        .compare-controls {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.5rem;
+        }
+        .compare-controls select,
+        .compare-controls input {
+            padding: 0.4rem 0.8rem;
+            border: 1px solid #d1d9e6;
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+
+        .tooltip-icon {
+            display: inline-block;
+            background: #e9edf2;
+            color: #475569;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            text-align: center;
+            font-size: 0.7rem;
+            line-height: 18px;
+            cursor: help;
+            margin-left: 0.3rem;
+        }
+
+        .microchip-badge {
+            font-family: monospace;
+            background: #e6f0ff;
+            padding: 0.1rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+        }
+
+        @media (max-width: 768px) {
+            .compare-grid {
+                grid-template-columns: 1fr;
+            }
+            .compare-vs {
+                padding: 0.5rem 0;
+            }
+            .chart-canvas-wrapper {
+                width: 250px;
+                height: 250px;
+            }
+            .header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <!-- HEADER -->
+        <div class="header">
+            <h1>
+                🐄 Inventario Ganadero
+                <small>Offline · v2.0</small>
+            </h1>
+            <div class="tabs">
+                <button class="tab-btn active" data-tab="tab-registro">📋 Registro</button>
+                <button class="tab-btn" data-tab="tab-grafico">📊 Gráfico</button>
+                <button class="tab-btn" data-tab="tab-comparar">📈 Comparar</button>
+            </div>
+        </div>
+
+        <!-- PANEL REGISTRO -->
+        <div class="panel active" id="tab-registro">
+            <form id="registroForm" class="form-grid">
+                <div class="form-group">
+                    <label>📅 Fecha *</label>
+                    <input type="date" id="fecha" required>
+                </div>
+                <div class="form-group">
+                    <label>🏷️ Finca *</label>
+                    <input type="text" id="finca" placeholder="Nombre finca" required>
+                </div>
+                <div class="form-group">
+                    <label>📦 Lote *</label>
+                    <input type="text" id="lote" placeholder="Grupo / lote" required>
+                </div>
+                <div class="form-group">
+                    <label>📟 Microchip <span class="optional">(opcional)</span></label>
+                    <input type="text" id="microchip" placeholder="15 dígitos ISO" maxlength="15">
+                    <span class="hint">ISO 11784/11785: 15 dígitos numéricos</span>
+                </div>
+                <div class="form-group">
+                    <label>🔢 No. Animal *</label>
+                    <input type="text" id="no_animal" placeholder="ID interno" required>
+                </div>
+                <div class="form-group">
+                    <label>⚖️ Condición *</label>
+                    <select id="condicion" required>
+                        <option value="">Seleccionar</option>
+                        <option value="Muy delgado">Muy delgado</option>
+                        <option value="Delgado">Delgado</option>
+                        <option value="Optimo">Óptimo</option>
+                        <option value="Sobrepeso">Sobrepeso</option>
+                        <option value="Obeso">Obeso</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>📝 Observación</label>
+                    <textarea id="observacion" rows="1" placeholder="Notas"></textarea>
+                </div>
+                <div class="form-group" style="grid-column: span 1; display: flex; gap: 0.5rem; align-items: center;">
+                    <button type="button" class="btn btn-primary" id="guardarBtn">➕ Agregar</button>
+                    <button type="button" class="btn btn-outline" id="cancelarEdicion" style="display:none;">✖ Cancelar</button>
+                </div>
+            </form>
+
+            <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem;">
+                <div style="flex:1; min-width:200px;">
+                    <input type="text" id="buscador" placeholder="🔍 Buscar por finca, lote, animal o microchip..." style="width:100%; padding:0.6rem 1rem; border:1px solid #d1d9e6; border-radius:40px; font-size:0.95rem;">
+                </div>
+                <span style="background:#eef2f6; padding:0.4rem 1.2rem; border-radius:40px; font-weight:500;" id="totalAnimales">🐮 0 registros</span>
+                <button class="btn btn-success" id="exportarCSV">📥 Exportar CSV</button>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th data-col="fecha">Fecha</th>
+                            <th data-col="finca">Finca</th>
+                            <th data-col="lote">Lote</th>
+                            <th data-col="microchip">Microchip</th>
+                            <th data-col="no_animal">Animal</th>
+                            <th data-col="condicion">Condición</th>
+                            <th>Observación</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaCuerpo">
+                        <tr class="empty-row"><td colspan="8">No hay registros. Agrega tu primer animal.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- PANEL GRÁFICO -->
+        <div class="panel" id="tab-grafico">
+            <h2 style="margin-bottom:1.5rem;">📊 Distribución por Condición Corporal</h2>
+            <div class="chart-filters">
+                <select id="chartFilterFinca">
+                    <option value="all">Todas las fincas</option>
+                </select>
+                <input type="date" id="chartFechaInicio" placeholder="Fecha inicio">
+                <input type="date" id="chartFechaFin" placeholder="Fecha fin">
+                <button class="btn btn-primary btn-sm" id="chartActualizar">Actualizar</button>
+            </div>
+            <div class="chart-container">
+                <div class="chart-canvas-wrapper">
+                    <canvas id="donutChart"></canvas>
+                </div>
+                <div class="chart-legend" id="chartLegend"></div>
+            </div>
+            <div style="margin-top:1rem; padding:0.8rem 1.2rem; background:#f8fafc; border-radius:12px; border:1px solid #e9edf2; font-size:0.9rem; color:#475569;">
+                💡 <strong>Tip:</strong> Haz clic en los elementos de la leyenda para ocultar/mostrar categorías. El gráfico se actualiza automáticamente al filtrar.
+            </div>
+        </div>
+
+        <!-- PANEL COMPARAR -->
+        <div class="panel" id="tab-comparar">
+            <h2 style="margin-bottom:1.5rem;">📈 Comparación de Inventarios</h2>
+            <div class="compare-controls">
+                <select id="compareTipo">
+                    <option value="periodo">Por período</option>
+                    <option value="finca">Por finca</option>
+                </select>
+                <input type="date" id="compFecha1" placeholder="Fecha inicio A">
+                <input type="date" id="compFecha2" placeholder="Fecha fin A">
+                <input type="date" id="compFecha3" placeholder="Fecha inicio B">
+                <input type="date" id="compFecha4" placeholder="Fecha fin B">
+                <button class="btn btn-primary btn-sm" id="compararBtn">Comparar</button>
+                <button class="btn btn-success btn-sm" id="exportarComparacion">📊 Exportar</button>
+            </div>
+            <div id="resultadoComparacion">
+                <div class="compare-grid">
+                    <div class="compare-card" id="compCardA">
+                        <h3>📋 Período A</h3>
+                        <div id="compDatosA">Selecciona fechas para comparar</div>
+                    </div>
+                    <div class="compare-vs">VS</div>
+                    <div class="compare-card" id="compCardB">
+                        <h3>📋 Período B</h3>
+                        <div id="compDatosB">Selecciona fechas para comparar</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        //  SISTEMA COMPLETO - Offline, sin dependencias externas
+        // ============================================================
+
+        // --- ESTADO ---
+        let registros = [];
+        let editandoId = null;
+        let donutChart = null;
+        let donutData = [];
+        let donutHidden = [];
+
+        // --- DOM REFS ---
+        const form = document.getElementById('registroForm');
+        const fechaInput = document.getElementById('fecha');
+        const fincaInput = document.getElementById('finca');
+        const loteInput = document.getElementById('lote');
+        const noAnimalInput = document.getElementById('no_animal');
+        const microchipInput = document.getElementById('microchip');
+        const condicionSelect = document.getElementById('condicion');
+        const observacionInput = document.getElementById('observacion');
+        const guardarBtn = document.getElementById('guardarBtn');
+        const cancelarBtn = document.getElementById('cancelarEdicion');
+        const tbody = document.getElementById('tablaCuerpo');
+        const totalSpan = document.getElementById('totalAnimales');
+        const buscador = document.getElementById('buscador');
+        const exportarBtn = document.getElementById('exportarCSV');
+        const canvas = document.getElementById('donutChart');
+        const legendEl = document.getElementById('chartLegend');
+        const chartFilterFinca = document.getElementById('chartFilterFinca');
+        const chartFechaInicio = document.getElementById('chartFechaInicio');
+        const chartFechaFin = document.getElementById('chartFechaFin');
+        const chartActualizar = document.getElementById('chartActualizar');
+
+        const compTipo = document.getElementById('compareTipo');
+        const compFecha1 = document.getElementById('compFecha1');
+        const compFecha2 = document.getElementById('compFecha2');
+        const compFecha3 = document.getElementById('compFecha3');
+        const compFecha4 = document.getElementById('compFecha4');
+        const compararBtn = document.getElementById('compararBtn');
+        const compDatosA = document.getElementById('compDatosA');
+        const compDatosB = document.getElementById('compDatosB');
+
+        // --- COLORES PARA GRÁFICO ---
+        const COLORS = [
+            '#2563eb', '#0b8a4a', '#dc2626', '#f59e0b', '#8b5cf6',
+            '#ec4899', '#14b8a6', '#f97316', '#6366f1', '#84cc16'
+        ];
+
+        // --- TABS ---
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+                document.getElementById(btn.dataset.tab).classList.add('active');
+                if (btn.dataset.tab === 'tab-grafico') {
+                    renderDonut();
+                }
+            });
+        });
+
+        // --- LOCALSTORAGE ---
+        function cargarDatos() {
+            try {
+                const data = localStorage.getItem('inventario_ganadero_v2');
+                if (data) {
+                    registros = JSON.parse(data);
+                    registros = registros.map(r => ({ ...r, observacion: r.observacion || '', microchip: r.microchip || '' }));
+                } else {
+                    // Datos demo
+                    const hoy = new Date().toISOString().split('T')[0];
+                    registros = [
+                        { fecha: hoy, finca: 'El Paraíso', lote: 'A-1', no_animal: '101', microchip: '981000123456789',
+                            condicion: 'Optimo', observacion: 'Novilla Brahmán' },
+                        { fecha: hoy, finca: 'La Esperanza', lote: 'B-2', no_animal: '205', microchip: '981000987654321',
+                            condicion: 'Sobrepeso', observacion: 'Cebú' },
+                        { fecha: hoy, finca: 'El Paraíso', lote: 'A-1', no_animal: '112', microchip: '',
+                            condicion: 'Delgado', observacion: 'Requiere suplemento' },
+                        { fecha: hoy, finca: 'Santa Fe', lote: 'C-3', no_animal: '307', microchip: '',
+                            condicion: 'Muy delgado', observacion: 'En tratamiento' },
+                    ];
+                    guardarEnLocalStorage();
+                }
+            } catch (e) {
+                registros = [];
+            }
+            renderizarTabla();
+            actualizarFiltrosGrafico();
+            renderDonut();
+        }
+
+        function guardarEnLocalStorage() {
+            localStorage.setItem('inventario_ganadero_v2', JSON.stringify(registros));
+        }
+
+        // --- RENDER TABLA ---
+        function renderizarTabla() {
+            const filtro = buscador.value.trim().toLowerCase();
+            let datos = registros.filter(r => {
+                if (!filtro) return true;
+                const hay = (r.finca || '').toLowerCase().includes(filtro) ||
+                    (r.lote || '').toLowerCase().includes(filtro) ||
+                    (r.no_animal || '').toLowerCase().includes(filtro) ||
+                    (r.microchip || '').toLowerCase().includes(filtro);
+                return hay;
+            });
+
+            totalSpan.textContent = `🐮 ${registros.length} registro${registros.length !== 1 ? 's' : ''}`;
+
+            if (datos.length === 0) {
+                tbody.innerHTML =
+                    `<tr class="empty-row"><td colspan="8">${registros.length === 0 ? 'Sin registros. Agrega uno.' : 'No hay coincidencias.'}</td></tr>`;
+                return;
+            }
+
+            let html = '';
+            datos.forEach((r) => {
+                const idx = registros.indexOf(r);
+                html += `<tr>
+              <td>${r.fecha || ''}</td>
+              <td>${r.finca || ''}</td>
+              <td>${r.lote || ''}</td>
+              <td><span class="microchip-badge">${r.microchip || '—'}</span></td>
+              <td><strong>${r.no_animal || ''}</strong></td>
+              <td><span class="badge">${r.condicion || ''}</span></td>
+              <td>${r.observacion || ''}</td>
+              <td>
+                <button class="btn btn-outline btn-sm" data-accion="editar" data-id="${idx}">✎</button>
+                <button class="btn btn-danger btn-sm" data-accion="eliminar" data-id="${idx}">🗑</button>
+              </td>
+            </tr>`;
+            });
+            tbody.innerHTML = html;
+
+            tbody.querySelectorAll('[data-accion="editar"]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = parseInt(btn.dataset.id, 10);
+                    iniciarEdicion(id);
+                });
+            });
+            tbody.querySelectorAll('[data-accion="eliminar"]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const id = parseInt(btn.dataset.id, 10);
+                    if (confirm(`¿Eliminar animal ${registros[id]?.no_animal || ''}?`)) {
+                        eliminarRegistro(id);
+                    }
+                });
+            });
+        }
+
+        // --- CRUD ---
+        function agregarRegistro(registro) {
+            registros.push(registro);
+            guardarEnLocalStorage();
+            renderizarTabla();
+            actualizarFiltrosGrafico();
+            renderDonut();
+        }
+
+        function actualizarRegistro(id, nuevo) {
+            if (id >= 0 && id < registros.length) {
+                registros[id] = { ...nuevo };
+                guardarEnLocalStorage();
+                renderizarTabla();
+                actualizarFiltrosGrafico();
+                renderDonut();
+            }
+        }
+
+        function eliminarRegistro(id) {
+            if (id >= 0 && id < registros.length) {
+                registros.splice(id, 1);
+                guardarEnLocalStorage();
+                if (editandoId === id) cancelarEdicion();
+                renderizarTabla();
+                actualizarFiltrosGrafico();
+                renderDonut();
+            }
+        }
+
+        // --- VALIDACIÓN MICROCHIP (ISO 11784/11785) ---
+        function validarMicrochip(chip) {
+            if (!chip) return true; // Opcional
+            return /^\d{15}$/.test(chip);
+        }
+
+        function microchipUnico(chip, idExcluir) {
+            if (!chip) return true; // Opcional
+            return !registros.some((r, idx) => r.microchip === chip && idx !== idExcluir);
+        }
+
+        // --- FORMULARIO ---
+        function obtenerDatosFormulario() {
+            return {
+                fecha: fechaInput.value,
+                finca: fincaInput.value.trim(),
+                lote: loteInput.value.trim(),
+                microchip: microchipInput.value.trim(),
+                no_animal: noAnimalInput.value.trim(),
+                condicion: condicionSelect.value,
+                observacion: observacionInput.value.trim()
+            };
+        }
+
+        function validarFormulario() {
+            const d = obtenerDatosFormulario();
+            if (!d.fecha || !d.finca || !d.lote || !d.no_animal || !d.condicion) {
+                alert('Todos los campos marcados con * son obligatorios.');
+                return false;
+            }
+            if (!validarMicrochip(d.microchip)) {
+                alert('El microchip debe tener 15 dígitos numéricos (ISO 11784/11785) o estar vacío.');
+                return false;
+            }
+            if (!microchipUnico(d.microchip, editandoId)) {
+                alert('Este número de microchip ya está registrado en otro animal.');
+                return false;
+            }
+            return true;
+        }
+
+        function manejarSubmit() {
+            if (!validarFormulario()) return;
+            const nuevo = obtenerDatosFormulario();
+            if (editandoId !== null) {
+                actualizarRegistro(editandoId, nuevo);
+                cancelarEdicion();
+            } else {
+                agregarRegistro(nuevo);
+                // Mantener fecha, finca, lote; limpiar resto
+                const f = fechaInput.value;
+                const fi = fincaInput.value;
+                const l = loteInput.value;
+                form.reset();
+                fechaInput.value = f;
+                fincaInput.value = fi;
+                loteInput.value = l;
+                microchipInput.value = '';
+                noAnimalInput.value = '';
+                condicionSelect.value = '';
+                observacionInput.value = '';
+            }
+        }
+
+        // --- EDICIÓN ---
+        function iniciarEdicion(id) {
+            const r = registros[id];
+            fechaInput.value = r.fecha || '';
+            fincaInput.value = r.finca || '';
+            loteInput.value = r.lote || '';
+            microchipInput.value = r.microchip || '';
+            noAnimalInput.value = r.no_animal || '';
+            condicionSelect.value = r.condicion || '';
+            observacionInput.value = r.observacion || '';
+            editandoId = id;
+            guardarBtn.textContent = '💾 Actualizar';
+            cancelarBtn.style.display = 'inline-flex';
+            guardarBtn.onclick = manejarSubmit;
+        }
+
+        function cancelarEdicion() {
+            editandoId = null;
+            guardarBtn.textContent = '➕ Agregar';
+            cancelarBtn.style.display = 'none';
+            const f = fechaInput.value;
+            const fi = fincaInput.value;
+            const l = loteInput.value;
+            form.reset();
+            fechaInput.value = f || new Date().toISOString().split('T')[0];
+            fincaInput.value = fi;
+            loteInput.value = l;
+            microchipInput.value = '';
+            noAnimalInput.value = '';
+            condicionSelect.value = '';
+            observacionInput.value = '';
+            guardarBtn.onclick = manejarSubmit;
+        }
+
+        // --- GRÁFICO DONUT (Canvas nativo) ---
+        function renderDonut() {
+            const ctx = canvas.getContext('2d');
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const size = Math.min(rect.width || 320, 320);
+            canvas.width = size * window.devicePixelRatio;
+            canvas.height = size * window.devicePixelRatio;
+            canvas.style.width = size + 'px';
+            canvas.style.height = size + 'px';
+            ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+
+            // Filtrar datos
+            const fincaFiltro = chartFilterFinca.value;
+            const fechaIni = chartFechaInicio.value;
+            const fechaFin = chartFechaFin.value;
+
+            let datos = registros.filter(r => {
+                if (fincaFiltro !== 'all' && r.finca !== fincaFiltro) return false;
+                if (fechaIni && r.fecha < fechaIni) return false;
+                if (fechaFin && r.fecha > fechaFin) return false;
+                return true;
+            });
+
+            // Agrupar por condición
+            const grupos = {};
+            datos.forEach(r => {
+                const key = r.condicion || 'Sin especificar';
+                grupos[key] = (grupos[key] || 0) + 1;
+            });
+
+            const labels = Object.keys(grupos);
+            const values = Object.values(grupos);
+            const total = values.reduce((a, b) => a + b, 0);
+
+            donutData = labels.map((label, i) => ({
+                label,
+                value: values[i],
+                color: COLORS[i % COLORS.length],
+                percent: total > 0 ? (values[i] / total * 100) : 0
+            }));
+
+            // Aplicar ocultos
+            const visibleData = donutData.filter((_, i) => !donutHidden.includes(i));
+            const visibleTotal = visibleData.reduce((s, d) => s + d.value, 0);
+
+            // Dibujar
+            const cx = size / 2;
+            const cy = size / 2;
+            const radius = size * 0.38;
+            const innerRadius = radius * 0.55;
+            const startAngle = -Math.PI / 2;
+
+            ctx.clearRect(0, 0, size, size);
+
+            if (visibleData.length === 0 || visibleTotal === 0) {
+                ctx.beginPath();
+                ctx.arc(cx, cy, radius * 0.6, 0, 2 * Math.PI);
+                ctx.fillStyle = '#e9edf2';
+                ctx.fill();
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '14px system-ui';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('Sin datos', cx, cy);
+                actualizarLeyenda();
+                return;
+            }
+
+            let currentAngle = startAngle;
+            visibleData.forEach((d, idx) => {
+                const sliceAngle = (d.value / visibleTotal) * 2 * Math.PI;
+                ctx.beginPath();
+                ctx.arc(cx, cy, radius, currentAngle, currentAngle + sliceAngle);
+                ctx.arc(cx, cy, innerRadius, currentAngle + sliceAngle, currentAngle, true);
+                ctx.closePath();
+                ctx.fillStyle = d.color;
+                ctx.fill();
+                currentAngle += sliceAngle;
+            });
+
+            // Centro blanco
+            ctx.beginPath();
+            ctx.arc(cx, cy, innerRadius * 0.85, 0, 2 * Math.PI);
+            ctx.fillStyle = 'white';
+            ctx.fill();
+
+            // Texto centro
+            ctx.fillStyle = '#1e293b';
+            ctx.font = 'bold 18px system-ui';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(total, cx, cy - 8);
+            ctx.font = '11px system-ui';
+            ctx.fillStyle = '#64748b';
+            ctx.fillText('animales', cx, cy + 16);
+
+            actualizarLeyenda();
+        }
+
+        function actualizarLeyenda() {
+            if (donutData.length === 0) {
+                legendEl.innerHTML = '<div style="color:#94a3b8;">Sin datos</div>';
+                return;
+            }
+            let html = '';
+            donutData.forEach((d, i) => {
+                const hidden = donutHidden.includes(i);
+                html += `<div class="legend-item ${hidden ? 'hidden' : ''}" data-idx="${i}">
+              <span class="legend-color" style="background:${d.color}"></span>
+              <span class="legend-label">${d.label}</span>
+              <span class="legend-percent">${d.percent.toFixed(1)}%</span>
+              <span style="color:#94a3b8;font-size:0.75rem;">(${d.value})</span>
+            </div>`;
+            });
+            legendEl.innerHTML = html;
+
+            legendEl.querySelectorAll('.legend-item').forEach(el => {
+                el.addEventListener('click', () => {
+                    const idx = parseInt(el.dataset.idx, 10);
+                    if (donutHidden.includes(idx)) {
+                        donutHidden = donutHidden.filter(i => i !== idx);
+                    } else {
+                        donutHidden.push(idx);
+                    }
+                    renderDonut();
+                });
+            });
+        }
+
+        function actualizarFiltrosGrafico() {
+            const fincas = [...new Set(registros.map(r => r.finca))];
+            chartFilterFinca.innerHTML = '<option value="all">Todas las fincas</option>';
+            fincas.forEach(f => {
+                chartFilterFinca.innerHTML += `<option value="${f}">${f}</option>`;
+            });
+        }
+
+        // --- COMPARACIÓN ---
+        function compararInventarios() {
+            const tipo = compTipo.value;
+            let fechasA = [compFecha1.value, compFecha2.value];
+            let fechasB = [compFecha3.value, compFecha4.value];
+
+            if (!fechasA[0] || !fechasA[1] || !fechasB[0] || !fechasB[1]) {
+                compDatosA.innerHTML = '⚠️ Selecciona todas las fechas.';
+                compDatosB.innerHTML = '⚠️ Selecciona todas las fechas.';
+                return;
+            }
+
+            const datosA = registros.filter(r => r.fecha >= fechasA[0] && r.fecha <= fechasA[1]);
+            const datosB = registros.filter(r => r.fecha >= fechasB[0] && r.fecha <= fechasB[1]);
+
+            const statsA = calcularEstadisticas(datosA);
+            const statsB = calcularEstadisticas(datosB);
+
+            compDatosA.innerHTML = renderEstadisticas(statsA);
+            compDatosB.innerHTML = renderEstadisticas(statsB);
+        }
+
+        function calcularEstadisticas(datos) {
+            const total = datos.length;
+            const porCondicion = {};
+            datos.forEach(r => {
+                const key = r.condicion || 'Sin especificar';
+                porCondicion[key] = (porCondicion[key] || 0) + 1;
+            });
+            return { total, porCondicion };
+        }
+
+        function renderEstadisticas(stats) {
+            let html = `<div class="compare-stat"><span>Total animales</span><span class="value">${stats.total}</span></div>`;
+            Object.entries(stats.porCondicion).forEach(([key, val]) => {
+                html +=
+                    `<div class="compare-stat"><span>${key}</span><span class="value">${val}</span></div>`;
+            });
+            return html;
+        }
+
+        // --- EXPORTAR CSV ---
+        function exportarCSV() {
+            if (registros.length === 0) { alert('No hay datos.'); return; }
+            const headers = ['Fecha', 'Finca', 'Lote', 'Microchip', 'No_Animal', 'Condicion', 'Observacion'];
+            let csv = headers.join(',') + '\n';
+            registros.forEach(r => {
+                const row = [r.fecha, r.finca, r.lote, r.microchip, r.no_animal, r.condicion, r.observacion];
+                csv += row.map(c => `"${(c || '').replace(/"/g, '""')}"`).join(',') + '\n';
+            });
+            const hoy = new Date().toISOString().split('T')[0];
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `inventario_${hoy}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // --- EXPORTAR COMPARACIÓN (simulado) ---
+        function exportarComparacion() {
+            alert('📊 Exportación de comparación.\nEn un sistema real se generaría un PDF o Excel.\nAquí tienes los datos en la pantalla.');
+        }
+
+        // --- INICIALIZACIÓN ---
+        function init() {
+            const hoy = new Date().toISOString().split('T')[0];
+            fechaInput.value = hoy;
+
+            // Fechas por defecto para comparación (últimos 30 días)
+            const hoyObj = new Date();
+            const hace30 = new Date(hoyObj);
+            hace30.setDate(hoyObj.getDate() - 30);
+            const hace15 = new Date(hoyObj);
+            hace15.setDate(hoyObj.getDate() - 15);
+
+            compFecha1.value = hace30.toISOString().split('T')[0];
+            compFecha2.value = hace15.toISOString().split('T')[0];
+            compFecha3.value = hace15.toISOString().split('T')[0];
+            compFecha4.value = hoy;
+
+            cargarDatos();
+
+            guardarBtn.onclick = manejarSubmit;
+            cancelarBtn.onclick = cancelarEdicion;
+            exportarBtn.onclick = exportarCSV;
+            chartActualizar.onclick = renderDonut;
+            compararBtn.onclick = compararInventarios;
+            document.getElementById('exportarComparacion').onclick = exportarComparacion;
+
+            buscador.addEventListener('input', renderizarTabla);
+
+            // Auto-completado de microchip en búsqueda
+            microchipInput.addEventListener('input', function() {
+                const val = this.value.trim();
+                if (val.length >= 3) {
+                    const encontrado = registros.find(r => r.microchip && r.microchip.startsWith(val));
+                    if (encontrado) {
+                        this.style.borderColor = '#0b8a4a';
+                    } else {
+                        this.style.borderColor = '#d1d9e6';
+                    }
+                }
+            });
+
+            // Comparación inicial
+            setTimeout(compararInventarios, 300);
+        }
+
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
